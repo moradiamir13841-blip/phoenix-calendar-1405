@@ -1,0 +1,47 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Cordova
+        run: npm install -g cordova
+
+      - name: Create Cordova app and copy files
+        run: |
+          cordova create phoenix-app com.phoenix.calendar1405 "PhoenixCalendar1405"
+          rm -rf phoenix-app/www/*
+          cp index.html phoenix-app/www/
+          if [ -f azan.mp3 ]; then cp azan.mp3 phoenix-app/www/; fi
+
+      - name: Add Android platform and build APK
+        run: |
+          cd phoenix-app
+          cordova platform add android
+          cordova build android
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phoenix-calendar-apk
+          path: phoenix-app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
